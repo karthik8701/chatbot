@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Grama Pathak Chatbot</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #a8edea, #fed6e3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .chatbox {
+      width: 400px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.3s ease;
+    }
+
+    .chatbox:hover {
+      transform: translateY(-5px);
+    }
+
+    h2 {
+      text-align: center;
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 15px;
+    }
+
+    #chat {
+      flex-grow: 1;
+      overflow-y: auto;
+      max-height: 400px;
+      padding-right: 5px;
+      scroll-behavior: smooth;
+    }
+
+    .bot, .user {
+      margin: 10px 0;
+      padding: 10px 15px;
+      border-radius: 20px;
+      max-width: 75%;
+      line-height: 1.4;
+      word-wrap: break-word;
+      font-size: 15px;
+      animation: fadeIn 0.3s ease-in;
+    }
+
+    .bot {
+      background: #e3fcef;
+      color: #1a7f46;
+      border-bottom-left-radius: 0;
+      align-self: flex-start;
+    }
+
+    .user {
+      background: #dbe4ff;
+      color: #1d3b8b;
+      border-bottom-right-radius: 0;
+      align-self: flex-end;
+      text-align: right;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 15px;
+    }
+
+    button {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 25px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transition: all 0.2s ease-in-out;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+    }
+
+    #inputArea {
+      display: flex;
+      margin-top: 10px;
+    }
+
+    #userInput {
+      flex: 1;
+      padding: 10px;
+      border-radius: 25px;
+      border: 1px solid #ccc;
+      outline: none;
+      font-size: 15px;
+    }
+
+    #sendBtn {
+      margin-left: 10px;
+    }
+
+    #chat::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #chat::-webkit-scrollbar-thumb {
+      background-color: rgba(0,0,0,0.2);
+      border-radius: 10px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="chatbox">
+    <h2>🤖 Grama Pathak Chatbot</h2>
+    <div id="chat"></div>
+
+    <!-- ✅ Text Input + Send Button -->
+    <div id="inputArea">
+      <input type="text" id="userInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter') sendMessage()">
+      <button id="sendBtn" onclick="sendMessage()">Send</button>
+    </div>
+
+    <div class="controls">
+      <button onclick="startListening()">🎙 Speak</button>
+      <button onclick="speakResponse()">🔊 Repeat</button>
+    </div>
+  </div>
+
+  <script>
+    let userLang = 'en-IN';
+    let botMsg = "Welcome! Please say or type your language: Telugu, Hindi, or English.";
+    let synth = window.speechSynthesis;
+    let recog;
+
+    // Store last discussed scheme
+    let currentScheme = null;
+
+    function showMessage(text, sender) {
+      let chat = document.getElementById("chat");
+      let div = document.createElement("div");
+      div.className = sender;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function speakResponse(text = botMsg) {
+      let utter = new SpeechSynthesisUtterance(text);
+      utter.lang = userLang;
+      synth.speak(utter);
+    }
+
+    function startListening() {
+      recog = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recog.lang = userLang;
+      recog.start();
+      recog.onresult = (event) => {
+        let userText = event.results[0][0].transcript;
+        showMessage(userText, "user");
+        reply(userText);
+      };
+    }
+
+    function sendMessage() {
+      let input = document.getElementById("userInput");
+      let text = input.value.trim();
+      if (text === "") return;
+      showMessage(text, "user");
+      input.value = "";
+      reply(text);
+    }
+
+    function reply(msg) {
+      msg = msg.toLowerCase();
+      let response = "";
+
+      // === LANGUAGE DETECTION ===
+      if (msg.includes("telugu")) { userLang = "te-IN"; response = "మీరు రైతేనా లేక శ్రామికుడా?"; }
+      else if (msg.includes("hindi")) { userLang = "hi-IN"; response = "क्या आप किसान हैं या मजदूर?"; }
+      else if (msg.includes("english")) { userLang = "en-IN"; response = "Are you a farmer or a worker?"; }
+
+      // === ROLE DETECTION ===
+      else if (msg.includes("farmer") || msg.includes("రైతు") || msg.includes("किसान")) {
+        response = "You may apply for PM-Kisan or Rythu Bharosa. Which one do you want to know about?";
+      }
+      else if (msg.includes("worker") || msg.includes("labor") || msg.includes("మజ్దూర్")) {
+        response = "Ayushman Bharat scheme suits you. Do you want to know its eligibility?";
+        currentScheme = "ayushman";
+      }
+
+      // === SCHEME DETAILS ===
+      else if (msg.includes("rythu") || msg.includes("raitu") || msg.includes("bharosa")) {
+        currentScheme = "rythu";
+        response = "Rythu Bharosa provides ₹13,500 per year to eligible farmers. Would you like to know the eligibility criteria?";
+      }
+      else if (msg.includes("pm kisan") || msg.includes("pm-kisan") || msg.includes("pmkisan") || msg.includes("kisan")) {
+        currentScheme = "pmkisan";
+        response = "PM-Kisan gives ₹6,000 yearly in three installments to small and marginal farmers. Would you like to know the eligibility criteria?";
+      }
+      else if (msg.includes("ayushman") || msg.includes("bharat")) {
+        currentScheme = "ayushman";
+        response = "Ayushman Bharat provides ₹5 lakh per family for medical treatment. Would you like to know eligibility details?";
+      }
+
+      // === ELIGIBILITY DETAILS ===
+      else if (msg.includes("eligibility") || msg.includes("who can apply") || msg.includes("criteria")) {
+        if (currentScheme === "rythu") {
+          response = "Eligibility for Rythu Bharosa:\n• Resident farmers of Andhra Pradesh\n• Land-owning farmers only\n• Tenant farmers also eligible under special verification\n• Amount ₹13,500 per year (shared by State and Central Govt)";
+        } 
+        else if (currentScheme === "pmkisan") {
+          response = "Eligibility for PM-Kisan:\n• Small and marginal farmers with cultivable land up to 2 hectares\n• Must have valid Aadhaar & bank account\n• Institutional landholders are not eligible";
+        } 
+        else if (currentScheme === "ayushman") {
+          response = "Eligibility for Ayushman Bharat:\n• Families identified in SECC 2011 data\n• Priority to low-income and vulnerable households\n• No enrollment fee required";
+        } 
+        else {
+          response = "Please mention the scheme name (e.g., 'Rythu Bharosa eligibility').";
+        }
+      }
+
+      else {
+        response = "Please say again or specify a scheme (like PM-Kisan or Rythu Bharosa).";
+      }
+
+      botMsg = response;
+      showMessage(botMsg, "bot");
+      speakResponse();
+    }
+
+    showMessage(botMsg, "bot");
+  </script>
+</body>
+</html>
